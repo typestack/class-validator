@@ -3238,6 +3238,15 @@ describe('IsNotEmptyObject', () => {
     return checkReturnedError(new MyClass(), invalidValues, validationType, message);
   });
 
+  it('should not throw for objects shadowing or lacking hasOwnProperty', () => {
+    expect(isNotEmptyObject({ hasOwnProperty: 'value' })).toBeTruthy();
+    expect(isNotEmptyObject({ hasOwnProperty: () => false, key: 'value' })).toBeTruthy();
+    const nullPrototypeObject = Object.create(null);
+    nullPrototypeObject.key = 'value';
+    expect(isNotEmptyObject(nullPrototypeObject)).toBeTruthy();
+    expect(isNotEmptyObject(Object.create(null))).toBeFalsy();
+  });
+
   describe('with `nullable` option', () => {
     const nullableValidValues = validValues;
     const nullableInvalidValues = invalidValues;

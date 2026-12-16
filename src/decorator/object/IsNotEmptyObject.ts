@@ -18,7 +18,7 @@ export function isNotEmptyObject(value: unknown, options?: { nullable?: boolean 
   }
 
   for (const key in value) {
-    if (value.hasOwnProperty(key)) {
+    if (Object.prototype.hasOwnProperty.call(value, key)) {
       return true;
     }
   }
