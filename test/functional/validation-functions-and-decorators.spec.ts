@@ -983,6 +983,13 @@ describe('IsEnum', () => {
     expect(isEnum('999', MyCustomIndexedEnum)).toBeFalsy();
   });
 
+  it('should accept the values of an array or of an object with numeric-looking keys', () => {
+    expect(isEnum('a', ['a', 'b'])).toBeTruthy();
+    expect(isEnum('c', ['a', 'b'])).toBeFalsy();
+    expect(isEnum('first', { '1st': 'first' })).toBeTruthy();
+    expect(isEnum('ten', { 10: 'ten' })).toBeTruthy();
+  });
+
   it('should fail if the enum member name is passed instead of its value', () => {
     return checkInvalidValues(new MyClassTwo(), ['First', 'Second']);
   });
