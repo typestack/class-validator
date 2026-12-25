@@ -72,4 +72,56 @@ describe('whitelist validation', () => {
       expect(() => errors[0].toString()).not.toThrow();
     });
   });
+
+  it('should not let Object.prototype member names bypass the whitelist', () => {
+    class MyClass {
+      @IsDefined()
+      title: string;
+    }
+
+    const prototypeNames = [
+      'hasOwnProperty',
+      'isPrototypeOf',
+      'propertyIsEnumerable',
+      '__defineGetter__',
+      '__defineSetter__',
+      '__lookupGetter__',
+      '__lookupSetter__',
+      '__proto__',
+      'toString',
+      'valueOf',
+    ];
+
+    const model: any = new MyClass();
+    model.title = 'hello';
+    prototypeNames.forEach(name => {
+      Object.defineProperty(model, name, { value: 'non-whitelisted', enumerable: true, configurable: true });
+    });
+
+    return validator.validate(model, { whitelist: true, forbidNonWhitelisted: true }).then(errors => {
+      expect(errors.map(error => error.property).sort()).toEqual([...prototypeNames].sort());
+      errors.forEach(error => expect(error.constraints).toHaveProperty(ValidationTypes.WHITELIST));
+    });
+  });
+
+  it('should strip Object.prototype member names when forbidNonWhitelisted is not set', () => {
+    class MyClass {
+      @IsDefined()
+      title: string;
+    }
+
+    const model: any = new MyClass();
+    model.title = 'hello';
+    Object.defineProperty(model, 'hasOwnProperty', {
+      value: 'non-whitelisted',
+      enumerable: true,
+      configurable: true,
+    });
+
+    return validator.validate(model, { whitelist: true }).then(errors => {
+      expect(errors.length).toEqual(0);
+      expect(Object.prototype.hasOwnProperty.call(model, 'hasOwnProperty')).toBe(false);
+      expect(model.title).toEqual('hello');
+    });
+  });
 });
