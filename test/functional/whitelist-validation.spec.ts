@@ -72,4 +72,18 @@ describe('whitelist validation', () => {
       expect(() => errors[0].toString()).not.toThrow();
     });
   });
+  it("should strip inherited property names when whitelisting", async () => {
+    class Model {
+      @IsDefined()
+      name: string;
+    }
+    const model = new Model() as any;
+    model.name = "ok";
+    model.toString = "x";
+    model.hasOwnProperty = "y";
+    const errors = await validator.validate(model, { whitelist: true });
+    expect(errors.length).toEqual(0);
+    expect(model.toString).toEqual(Object.prototype.toString);
+    expect(model.hasOwnProperty).toEqual(Object.prototype.hasOwnProperty);
+  });
 });
