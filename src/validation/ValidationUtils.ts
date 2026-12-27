@@ -27,25 +27,17 @@ export class ValidationUtils {
       messageString = message;
     }
 
-    if (messageString && Array.isArray(validationArguments.constraints)) {
-      validationArguments.constraints.forEach((constraint, index) => {
-        messageString = messageString.replace(
-          new RegExp(`\\$constraint${index + 1}`, 'g'),
-          constraintToString(constraint)
-        );
-      });
-    }
-
-    if (
-      messageString &&
-      validationArguments.value !== undefined &&
-      validationArguments.value !== null &&
-      ['string', 'boolean', 'number'].includes(typeof validationArguments.value)
-    )
-      messageString = messageString.replace(/\$value/g, validationArguments.value);
-    if (messageString) messageString = messageString.replace(/\$property/g, validationArguments.property);
-    if (messageString) messageString = messageString.replace(/\$target/g, validationArguments.targetName);
-
-    return messageString;
+    if (messageString === undefined || messageString === null || messageString === "") return messageString;
+    const constraints = Array.isArray(validationArguments.constraints) ? validationArguments.constraints : [];
+    return messageString.replace(/\$(constraint(\d+)|property|target|value)/g, (match, _token, index) => {
+      if (index !== undefined) {
+        const constraint = constraints[Number(index) - 1];
+        return constraint === undefined ? match : constraintToString(constraint);
+      }
+      if (match === "$property") return validationArguments.property;
+      if (match === "$target") return validationArguments.targetName;
+      const value = validationArguments.value;
+      return value !== undefined && value !== null && ["string", "boolean", "number"].includes(typeof value) ? String(value) : match;
+    });
   }
 }
