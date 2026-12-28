@@ -4,6 +4,13 @@ import { Validator } from '../../src/validation/Validator';
 const validator = new Validator();
 
 describe('validator options', () => {
+  it('should keep the unknown value error without its default message', async () => {
+    const errors = await validator.validate({}, { forbidUnknownValues: true, dismissDefaultMessages: true });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].constraints).toEqual({ unknownValue: '' });
+  });
+
   it('should not return target in validation error if validationError: { target: false } is set', () => {
     class MyClass {
       @IsNotEmpty()

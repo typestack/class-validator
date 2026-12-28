@@ -81,7 +81,11 @@ export class ValidationExecutor {
       validationError.value = undefined;
       validationError.property = undefined;
       validationError.children = [];
-      validationError.constraints = { unknownValue: 'an unknown value was passed to the validate function' };
+      validationError.constraints = {
+        unknownValue: this.validatorOptions?.dismissDefaultMessages
+          ? ''
+          : 'an unknown value was passed to the validate function',
+      };
 
       validationErrors.push(validationError);
 
@@ -134,7 +138,11 @@ export class ValidationExecutor {
         // throw errors
         notAllowedProperties.forEach(property => {
           const validationError: ValidationError = this.generateValidationError(object, object[property], property);
-          validationError.constraints = { [ValidationTypes.WHITELIST]: `property ${property} should not exist` };
+          validationError.constraints = {
+            [ValidationTypes.WHITELIST]: this.validatorOptions?.dismissDefaultMessages
+              ? ''
+              : `property ${property} should not exist`,
+          };
           validationError.children = undefined;
           validationErrors.push(validationError);
         });

@@ -5,6 +5,24 @@ import { ValidationTypes } from '../../src';
 const validator = new Validator();
 
 describe('whitelist validation', () => {
+  it('should keep the whitelist error without its default message', async () => {
+    class MyClass {
+      @Allow()
+      title: string;
+      extra = 42;
+    }
+
+    const errors = await validator.validate(new MyClass(), {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      dismissDefaultMessages: true,
+    });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].property).toBe('extra');
+    expect(errors[0].constraints).toEqual({ [ValidationTypes.WHITELIST]: '' });
+  });
+
   it('should strip non whitelisted properties, but leave whitelisted untouched', () => {
     class MyClass {
       @IsDefined()
