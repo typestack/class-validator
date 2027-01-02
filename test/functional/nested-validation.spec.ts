@@ -1,4 +1,4 @@
-import { Contains, IsDefined, MinLength, ValidateNested } from '../../src/decorator/decorators';
+import { Contains, IsDefined, IsOptional, MinLength, ValidateNested } from '../../src/decorator/decorators';
 import { Validator } from '../../src/validation/Validator';
 import { ValidationTypes } from '../../src/validation/ValidationTypes';
 
@@ -330,6 +330,85 @@ describe('nested validation', () => {
       expect(errors[0].children[0].constraints).toHaveProperty('minLength');
       expect(errors[1].property).toEqual('nestedWithPrimitiveValue');
       expect(errors[1].constraints).toHaveProperty('nestedValidation');
+    });
+  });
+
+  it('should skip null elements when IsOptional is used with each: true', () => {
+    class MySubClass {
+      @MinLength(5)
+      name: string;
+    }
+
+    class MyClass {
+      @IsOptional({ each: true })
+      @ValidateNested({ each: true })
+      mySubClasses: (MySubClass | null)[];
+
+      @IsOptional({ each: true })
+      @ValidateNested({ each: true })
+      mySubClassMap: Map<string, MySubClass | null>;
+    }
+
+    const submodel = new MySubClass();
+    submodel.name = 'hello world';
+
+    const model = new MyClass();
+    model.mySubClasses = [submodel, null, undefined];
+    model.mySubClassMap = new Map([
+      ['key1', submodel],
+      ['key2', null],
+    ]);
+
+    return validator.validate(model).then(errors => {
+      expect(errors.length).toEqual(0);
+    });
+  });
+
+  it('should still report null elements without IsOptional each: true', () => {
+    class MySubClass {
+      @MinLength(5)
+      name: string;
+    }
+
+    class MyClass {
+      @ValidateNested({ each: true })
+      mySubClasses: (MySubClass | null)[];
+    }
+
+    const model = new MyClass();
+    model.mySubClasses = [null];
+
+    return validator.validate(model).then(errors => {
+      expect(errors.length).toEqual(1);
+      expect(errors[0].property).toEqual('mySubClasses');
+      expect(errors[0].children.length).toEqual(1);
+      expect(errors[0].children[0].constraints).toHaveProperty('nestedValidation');
+    });
+  });
+
+  it('should still validate present elements when IsOptional is used with each: true', () => {
+    class MySubClass {
+      @MinLength(5)
+      name: string;
+    }
+
+    class MyClass {
+      @IsOptional({ each: true })
+      @ValidateNested({ each: true })
+      mySubClasses: (MySubClass | null)[];
+    }
+
+    const submodel = new MySubClass();
+    submodel.name = 'my';
+
+    const model = new MyClass();
+    model.mySubClasses = [submodel, null];
+
+    return validator.validate(model).then(errors => {
+      expect(errors.length).toEqual(1);
+      expect(errors[0].property).toEqual('mySubClasses');
+      expect(errors[0].children.length).toEqual(1);
+      expect(errors[0].children[0].children[0].constraints).toHaveProperty('minLength');
     });
   });
 });
