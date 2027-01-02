@@ -210,7 +210,12 @@ export class ValidationExecutor {
     }
 
     this.customValidations(object, value, customValidationMetadatas, validationError);
-    this.nestedValidations(value, nestedValidationMetadatas, validationError);
+    // `@IsOptional({ each: true })` also makes the individual elements
+    // of an array/Map/Set optional, not just the property itself.
+    const isOptionalEach = conditionalValidationMetadatas.some(
+      metadata => metadata.name === 'isOptional' && metadata.each
+    );
+    this.nestedValidations(value, nestedValidationMetadatas, validationError, isOptionalEach);
 
     this.mapContexts(object, value, metadatas, validationError);
     this.mapContexts(object, value, customValidationMetadatas, validationError);
@@ -346,7 +351,12 @@ export class ValidationExecutor {
     });
   }
 
-  private nestedValidations(value: any, metadatas: ValidationMetadata[], error: ValidationError): void {
+  private nestedValidations(
+    value: any,
+    metadatas: ValidationMetadata[],
+    error: ValidationError,
+    skipMissingElements: boolean = false
+  ): void {
     if (value === void 0) {
       return;
     }
@@ -366,6 +376,9 @@ export class ValidationExecutor {
         // Treats Set as an array - as index of Set value is value itself and it is common case to have Object as value
         const arrayLikeValue = value instanceof Set ? Array.from(value) : value;
         arrayLikeValue.forEach((subValue: any, index: any) => {
+          if (skipMissingElements && (subValue === null || subValue === undefined)) {
+            return;
+          }
           this.performValidations(value, subValue, index.toString(), [], metadatas, error.children);
         });
       } else if (value instanceof Object) {
